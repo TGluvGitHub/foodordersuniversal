@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Food Order App</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f2f2f2;
+      text-align: center;
+    }
+    .box {
+      background: white;
+      padding: 15px;
+      margin: 15px auto;
+      width: 320px;
+      border-radius: 10px;
+      box-shadow: 0 0 5px #aaa;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 5px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    input {
+      width: 95%;
+      padding: 8px;
+      margin: 5px 0;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🍔 Order Food</h1>
+
+<div class="box">
+  <h2>Your Info</h2>
+  <input id="name" placeholder="Your name">
+  <input id="address" placeholder="Your address">
+</div>
+
+<div class="box">
+  <h2>Menu</h2>
+  <div id="menu">Loading menu...</div>
+</div>
+
+<div class="box">
+  <h2>Cart</h2>
+  <ul id="cart"></ul>
+  <p>Total: $<span id="total">0</span></p>
+  <button onclick="placeOrder()">Place Order</button>
+</div>
+
+<script>
+let cart = [];
+let total = 0;
+let menu = [];
+
+async function loadMenu() {
+  let res = await fetch("/api/menu");
+  menu = await res.json();
+  let div = document.getElementById("menu");
+  div.innerHTML = "";
+
+  menu.forEach(item => {
+    let btn = document.createElement("button");
+    btn.textContent = item.name + " - $" + item.price;
+    btn.onclick = () => addItem(item.name, item.price);
+    div.appendChild(btn);
+  });
+}
+
+function addItem(name, price) {
+  cart.push({ name, price });
+  total += Number(price);
+  updateCart();
+}
+
+function updateCart() {
+  let ul = document.getElementById("cart");
+  ul.innerHTML = "";
+  cart.forEach(i => {
+    let li = document.createElement("li");
+    li.textContent = i.name + " - $" + i.price;
+    ul.appendChild(li);
+  });
+  document.getElementById("total").innerText = total;
+}
+
+async function placeOrder() {
+  let name = document.getElementById("name").value;
+  let address = document.getElementById("address").value;
+
+  if (!name || !address || cart.length === 0) {
+    alert("Please fill everything and add food!");
+    return;
+  }
+
+  await fetch("/api/order", {
+    method: "POST",
+    body: JSON.stringify({
+      name: name,
+      address: address,
+      cart: cart,
+      total: total
+    })
+  });
+
+  alert("Order placed! 🍕");
+
+  cart = [];
+  total = 0;
+  updateCart();
+}
+
+loadMenu();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Panel</title>
+  <style>
+    body { font-family: Arial; background:#eee; text-align:center; }
+    .box { background:white; padding:15px; margin:15px auto; width:350px; border-radius:8px; }
+    input { width:90%; margin:5px; }
+  </style>
+</head>
+<body>
+
+<h1>🛠 Admin Panel</h1>
+
+<div id="loginBox" class="box">
+  <h2>Login</h2>
+  <input id="password" type="password" placeholder="Admin password">
+  <button onclick="login()">Login</button>
+</div>
+
+<div id="adminBox" style="display:none;">
+  <div class="box">
+    <h2>Orders</h2>
+    <ul id="orders"></ul>
+  </div>
+
+  <div class="box">
+    <h2>Edit Menu</h2>
+    <input id="itemName" placeholder="Food name">
+    <input id="itemPrice" placeholder="Price">
+    <button onclick="addMenuItem()">Add Item</button>
+    <ul id="menu"></ul>
+  </div>
+</div>
+
+<script>
+let loggedIn = false;
+
+async function login() {
+  let password = document.getElementById("password").value;
+  let res = await fetch("/api/login", {
+    method: "POST",
+    body: JSON.stringify({ password })
+  });
+  let data = await res.json();
+  if (data.success) {
+    loggedIn = true;
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("adminBox").style.display = "block";
+    loadOrders();
+    loadMenu();
+  } else {
+    alert("Wrong password!");
+  }
+}
+
+async function loadOrders() {
+  let res = await fetch("/api/orders");
+  let orders = await res.json();
+  let ul = document.getElementById("orders");
+  ul.innerHTML = "";
+  orders.forEach(o => {
+    let li = document.createElement("li");
+    li.textContent = o.name + " ($" + o.total + ")";
+    ul.appendChild(li);
+  });
+}
+
+async function loadMenu() {
+  let res = await fetch("/api/menu");
+  let menu = await res.json();
+  let ul = document.getElementById("menu");
+  ul.innerHTML = "";
+  menu.forEach(i => {
+    let li = document.createElement("li");
+    li.textContent = i.name + " $" + i.price;
+    ul.appendChild(li);
+  });
+}
+
+async function addMenuItem() {
+  let name = document.getElementById("itemName").value;
+  let price = document.getElementById("itemPrice").value;
+  await fetch("/api/menu", {
+    method: "POST",
+    body: JSON.stringify({ name, price })
+  });
+  loadMenu();
+}
+</script>
+
+</body>
+</html>
